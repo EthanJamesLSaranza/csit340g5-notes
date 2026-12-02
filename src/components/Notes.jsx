@@ -54,24 +54,31 @@ function Notes() {
     }));
   };
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
+  async function handleSubmit(e) {
+  e.preventDefault()
 
-    const trimmedTitle = formData.title.trim();
-    const trimmedBody = formData.body.trim();
+  const trimmedTitle = formData.title.trim()
+  const trimmedBody = formData.body.trim()
 
-    if (!trimmedTitle || !trimmedBody) return;
+  if (!trimmedTitle || !trimmedBody) return
 
-    const newNote = {
-      id: Date.now(),
-      title: trimmedTitle,
-      body: trimmedBody
-    };
-
-    setNotes((prevNotes) => [...prevNotes, newNote]);
-    setFormData({ title: "", body: "" });
+  try {
+    const res = await fetch(API_URL + '/notes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title: trimmedTitle, body: trimmedBody }),
+    })
+    if (!res.ok) {
+      throw new Error('The server answered ' + res.status)
+    }
+    const newNote = await res.json()
+    setNotes((prevNotes) => [...prevNotes, newNote])
+    setFormData({ title: '', body: '' })
     titleRef.current.focus()
-  };
+  } catch (err) {
+    setError(err.message)
+  }
+};
 
   const deleteNote = useCallback((id) => {
     setNotes(notes.filter((note) => note.id !== id))
@@ -93,7 +100,6 @@ function Notes() {
           <div>
             <p className="mb-2 text-[13px] font-normal tracking-wide text-[#949494]">SEARCH</p>
             <input
-              ref={titleRef}
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -104,6 +110,7 @@ function Notes() {
             <form onSubmit={handleSubmit} className="grid gap-3 mt-5">
               <p className="text-[13px] font-normal tracking-wide text-[#949494]">NEW NOTE</p>
               <input
+                ref={titleRef}
                 name="title"
                 value={formData.title}
                 onChange={handleChange}
